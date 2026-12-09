@@ -1,0 +1,35 @@
+name: package
+
+on:
+  push:
+    branches: ["prod"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: "chore(${{ github.ref }}): package"
+        run: |
+          set -euo pipefail
+          make package
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ github.event.repository.name }}-$(git describe --tags --always --dirty).pkg
+          path: ".dist/*.pkg"
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
